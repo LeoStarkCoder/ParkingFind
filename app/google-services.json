@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "368913565148",
+    "project_id": "parkeasy-ff621",
+    "storage_bucket": "parkeasy-ff621.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:368913565148:android:35e17041f86cf87ebf3b19",
+        "android_client_info": {
+          "package_name": "com.example.parkeasy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5E1f-yNZzYVrKiYTepWaLd7Npk55tKNs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ParkEasy</string>
+    <string name="login_logo_description">Login Logo</string>
+    <string name="register_logo_description">Register Logo</string>
+</resources>
