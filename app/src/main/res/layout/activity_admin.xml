@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/adminNestedScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -99,115 +100,111 @@
         <!-- Stats Section -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="220dp"
-            android:layout_marginBottom="24dp"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="32dp"
+            android:orientation="vertical">
 
             <androidx.cardview.widget.CardView
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="12dp"
-                android:layout_weight="1"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/bg_card">
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/accent_primary">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="24dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total Earnings"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:text="Total Revenue"
+                        android:textColor="#CCFFFFFF"
+                        android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/tvTotalEarnings"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="4dp"
                         android:text="₹0"
-                        android:textColor="@color/accent_success"
-                        android:textSize="28sp"
+                        android:textColor="@color/white"
+                        android:textSize="32sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
             <androidx.cardview.widget.CardView
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="2"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
                 app:cardBackgroundColor="@color/bg_card">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="24dp">
 
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1.5"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Earnings by Location"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
-
-                        <!-- Placeholder for Pie Chart -->
-                        <View
-                            android:layout_width="120dp"
-                            android:layout_height="120dp"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="12dp"
-                            android:background="@drawable/ic_pie_placeholder" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/layoutLegend"
-                        android:layout_width="0dp"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-                        <!-- Legend items will be added programmatically or static for now -->
+                        android:text="Earnings Analytics"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:textSize="16sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <!-- Real Pie Chart -->
+                        <com.example.parkeasy.ui.SimplePieChart
+                            android:id="@+id/pieChart"
+                            android:layout_width="100dp"
+                            android:layout_height="100dp" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutLegend"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="24dp"
+                            android:orientation="vertical">
+                            <!-- Legend items will be added programmatically -->
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
         </LinearLayout>
 
-        <!-- List New Parking Section -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="2dp"
+            android:layout_marginBottom="32dp"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="0dp"
             app:cardBackgroundColor="@color/bg_card">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:padding="24dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    android:text="➕ List New Parking Place"
-                    android:textColor="@color/accent_primary"
-                    android:textSize="16sp"
+                    android:layout_marginBottom="20dp"
+                    android:text="List New Parking Place"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
@@ -218,25 +215,25 @@
                     <EditText
                         android:id="@+id/etAdminParkingName"
                         android:layout_width="0dp"
-                        android:layout_height="45dp"
-                        android:layout_marginEnd="8dp"
+                        android:layout_height="56dp"
+                        android:layout_marginEnd="12dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_admin_input"
                         android:hint="Parking Name"
-                        android:paddingHorizontal="12dp"
-                        android:textSize="13sp"
+                        android:paddingHorizontal="16dp"
+                        android:textSize="14sp"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_muted" />
 
                     <EditText
                         android:id="@+id/etAdminArea"
                         android:layout_width="0dp"
-                        android:layout_height="45dp"
+                        android:layout_height="56dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_admin_input"
                         android:hint="Area"
-                        android:paddingHorizontal="12dp"
-                        android:textSize="13sp"
+                        android:paddingHorizontal="16dp"
+                        android:textSize="14sp"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_muted" />
                 </LinearLayout>
@@ -244,45 +241,45 @@
                 <EditText
                     android:id="@+id/etAdminFullAddress"
                     android:layout_width="match_parent"
-                    android:layout_height="45dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_admin_input"
                     android:hint="Full Address"
-                    android:paddingHorizontal="12dp"
-                    android:textSize="13sp"
+                    android:paddingHorizontal="16dp"
+                    android:textSize="14sp"
                     android:textColor="@color/text_primary"
                     android:textColorHint="@color/text_muted" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <EditText
                         android:id="@+id/etAdminTotalSlots"
                         android:layout_width="0dp"
-                        android:layout_height="45dp"
-                        android:layout_marginEnd="8dp"
+                        android:layout_height="56dp"
+                        android:layout_marginEnd="12dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_admin_input"
                         android:hint="Total Slots"
                         android:inputType="number"
-                        android:paddingHorizontal="12dp"
-                        android:textSize="13sp"
+                        android:paddingHorizontal="16dp"
+                        android:textSize="14sp"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_muted" />
 
                     <EditText
                         android:id="@+id/etAdminHourlyRate"
                         android:layout_width="0dp"
-                        android:layout_height="45dp"
+                        android:layout_height="56dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_admin_input"
                         android:hint="Hourly Rate (₹)"
                         android:inputType="numberDecimal"
-                        android:paddingHorizontal="12dp"
-                        android:textSize="13sp"
+                        android:paddingHorizontal="16dp"
+                        android:textSize="14sp"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_muted" />
                 </LinearLayout>
@@ -290,19 +287,21 @@
                 <Spinner
                     android:id="@+id/spinnerParkingType"
                     android:layout_width="match_parent"
-                    android:layout_height="45dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_admin_input"
-                    android:paddingHorizontal="12dp" />
+                    android:paddingHorizontal="16dp" />
 
                 <Button
                     android:id="@+id/btnAddParkingLocation"
                     android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:layout_marginTop="16dp"
-                    android:backgroundTint="@color/accent_success"
-                    android:text="🚗 Add Parking Location"
-                    app:cornerRadius="8dp" />
+                    android:layout_height="56dp"
+                    android:layout_marginTop="24dp"
+                    android:backgroundTint="@color/accent_primary"
+                    android:text="Add Parking Location"
+                    android:textAllCaps="false"
+                    android:textStyle="bold"
+                    app:cornerRadius="16dp" />
 
             </LinearLayout>
         </androidx.cardview.widget.CardView>

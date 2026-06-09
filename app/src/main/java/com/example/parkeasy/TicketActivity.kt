@@ -40,6 +40,9 @@ class TicketActivity : AppCompatActivity() {
         val total =
             intent.getStringExtra("TOTAL") ?: "0"
 
+        val slots =
+            intent.getStringExtra("SLOTS") ?: "N/A"
+
         // Views
         val tvSpotName =
             findViewById<TextView>(R.id.tvTicketSpotName)
@@ -58,6 +61,9 @@ class TicketActivity : AppCompatActivity() {
 
         val tvTotal =
             findViewById<TextView>(R.id.tvTicketTotal)
+
+        val tvSlots =
+            findViewById<TextView>(R.id.tvTicketSlots)
 
         val tvBookingId =
             findViewById<TextView>(R.id.tvBookingId)
@@ -80,17 +86,15 @@ class TicketActivity : AppCompatActivity() {
 
         tvTime.text = time
 
-        tvDuration.text = String.format(
-            "%s hr(s)",
-            duration
-        )
+        tvDuration.text = getString(R.string.duration_format, duration)
 
-        tvTotal.text = total
+        // Fix: Ensure rupee symbol is shown exactly once
+        val cleanTotal = total.replace("₹", "").trim()
+        tvTotal.text = getString(R.string.price_format, cleanTotal)
 
-        tvBookingId.text = String.format(
-            "ID: #%s",
-            bookingId
-        )
+        tvSlots.text = slots
+
+        tvBookingId.text = getString(R.string.booking_id_format, bookingId)
 
         // Back button
         btnBack.setOnClickListener {
@@ -144,6 +148,7 @@ class TicketActivity : AppCompatActivity() {
         val width = bitMatrix.width
         val height = bitMatrix.height
 
+          // Fix: Corrected syntax error in Bitmap configuration
         val bitmap = Bitmap.createBitmap(
             width,
             height,

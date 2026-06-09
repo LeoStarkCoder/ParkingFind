@@ -44,6 +44,10 @@ class BookingAdapter(private val bookingList: List<Booking>) :
 
         val btnTicket: Button =
             view.findViewById(R.id.btnTicket)
+
+
+        val btnCancel: Button =
+            view.findViewById(R.id.btnCancel)
     }
 
     override fun onCreateViewHolder(
@@ -66,43 +70,62 @@ class BookingAdapter(private val bookingList: List<Booking>) :
 
         holder.tvBookingSpotName.text = booking.spotName
         holder.tvBookingArea.text = booking.location
-        holder.tvBookingAddress.text = booking.address
-        holder.tvBookingDate.text = "Date: ${booking.date}"
-        holder.tvBookingTime.text = "Time: ${booking.time}"
-        holder.tvBookingRate.text = "Rate: ${booking.rate}"
-        holder.tvBookingStatus.text = booking.status
+        holder.tvBookingDate.text = booking.date
+        holder.tvBookingTime.text = booking.time
+        val cleanRate = booking.rate.replace("₹", "").replace("/hr", "").trim()
+        holder.tvBookingRate.text = "₹$cleanRate /hr"
+        
+        val currentStatus = booking.getCalculatedStatus()
+        holder.tvBookingStatus.text = currentStatus
 
-        // Status color
-        val statusColor = when (booking.status.uppercase()) {
-
-            "ACTIVE" -> Color.parseColor("#4CAF50")
-
-            "UPCOMING" -> Color.parseColor("#FFC107")
-
-            "CANCELLED" -> Color.parseColor("#F44336")
-
-            "FINISHED" -> Color.parseColor("#000000")
-
-            else -> Color.GRAY
+        // Status color and background
+        val (statusColor, statusBg) = when (currentStatus) {
+            "UPCOMING" -> Color.parseColor("#F97316") to Color.parseColor("#FFF7ED")
+            "ACTIVE" -> Color.parseColor("#3B82F6") to Color.parseColor("#EFF6FF")
+            "FINISHED", "COMPLETED" -> Color.parseColor("#22C55E") to Color.parseColor("#F0FDF4")
+            "CANCELLED" -> Color.parseColor("#EF4444") to Color.parseColor("#FEF2F2")
+            else -> Color.GRAY to Color.parseColor("#F1F5F9")
         }
 
-        holder.tvBookingStatus.backgroundTintList =
-            ColorStateList.valueOf(statusColor)
+        holder.tvBookingStatus.backgroundTintList = ColorStateList.valueOf(statusBg)
+        holder.tvBookingStatus.setTextColor(statusColor)
 
-        holder.tvBookingStatus.setTextColor(Color.WHITE)
+        // Sub status text (dynamic based on new status)
+        val tvStatusSub = holder.itemView.findViewById<TextView>(R.id.tvStatusSub)
+        if (currentStatus == "UPCOMING") {
+            tvStatusSub?.visibility = View.VISIBLE
+            tvStatusSub?.text = "Starts soon"
+            tvStatusSub?.setTextColor(statusColor)
+        } else if (currentStatus == "ACTIVE") {
+            tvStatusSub?.visibility = View.VISIBLE
+            tvStatusSub?.text = "In Progress"
+            tvStatusSub?.setTextColor(statusColor)
+        } else {
+            tvStatusSub?.visibility = View.GONE
+        }
 
         // Total
-        val tvBookingTotal =
-            holder.itemView.findViewById<TextView>(R.id.tvBookingTotal)
+        val tvBookingTotal = holder.itemView.findViewById<TextView>(R.id.tvBookingTotal)
+        val cleanTotal = booking.total.replace("₹", "").trim()
+        tvBookingTotal?.text = "₹$cleanTotal"
 
-        tvBookingTotal?.text = "Total: ₹${booking.total}"
+        // Slots
+        val tvBookingSlots = holder.itemView.findViewById<TextView>(R.id.tvBookingSlots)
+        tvBookingSlots?.text = if (booking.slots.isNotEmpty()) "Slot: ${booking.slots.joinToString(", ")}" else "No slots"
+
+        // Cancel button
+        if (currentStatus == "UPCOMING") {
+            holder.btnCancel.visibility = View.VISIBLE
+            holder.btnCancel.setOnClickListener {
+                cancelBooking(booking, holder.itemView.context)
+            }
+        } else {
+            holder.btnCancel.visibility = View.GONE
+        }
 
         // Duration
-        val tvBookingDuration =
-            holder.itemView.findViewById<TextView>(R.id.tvBookingDuration)
-
-        tvBookingDuration?.text =
-            "Duration: ${booking.duration} hr(s)"
+        val tvBookingDuration = holder.itemView.findViewById<TextView>(R.id.tvBookingDuration)
+        tvBookingDuration?.text = "${booking.duration} hr(s)"
 
         // Image
         val finalImageUrl =
@@ -114,7 +137,7 @@ class BookingAdapter(private val bookingList: List<Booking>) :
                 when {
 
                     booking.spotName.contains("Mall", ignoreCase = true) -> {
-                        "https://images.unsplash.com/photo-1542210890-76bac019808d?q=80&w=2070&auto=format&fit=crop"
+                        "https://images.unsplash.com/photo-1590674899484-d5640e854abe?q=80&w=2070&auto=format&fit=crop"
                     }
 
                     booking.spotName.contains("Open Park", ignoreCase = true) -> {
@@ -191,6 +214,11 @@ class BookingAdapter(private val bookingList: List<Booking>) :
                     booking.total.toString()
                 )
 
+                intent.putExtra(
+                    "SLOTS",
+                    booking.slots.joinToString(", ")
+                )
+
                 context.startActivity(intent)
 
             } catch (e: Exception) {
@@ -203,6 +231,39 @@ class BookingAdapter(private val bookingList: List<Booking>) :
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+    }
+
+    private fun cancelBooking(booking: Booking, context: android.content.Context) {
+        val database = com.google.firebase.database.FirebaseDatabase.getInstance("https://parkeasy-ff621-default-rtdb.firebaseio.com/")
+        val bookingRef = database.getReference("Bookings").child(booking.id)
+        val spotRef = database.getReference("ParkingSpots").child(booking.spotId)
+
+        // 1. Update Booking Status
+        bookingRef.child("status").setValue("CANCELLED").addOnSuccessListener {
+            // 2. Increment Available Slots
+            spotRef.runTransaction(object : com.google.firebase.database.Transaction.Handler {
+                override fun doTransaction(currentData: com.google.firebase.database.MutableData): com.google.firebase.database.Transaction.Result {
+                    val spot = currentData.getValue(ParkingSpot::class.java) ?: return com.google.firebase.database.Transaction.success(currentData)
+                    
+                    // Add back the slots from this booking
+                    val slotsToRestore = booking.slots.size
+                    spot.availableSlots = (spot.availableSlots + slotsToRestore).coerceAtMost(spot.totalSlots)
+                    
+                    currentData.value = spot
+                    return com.google.firebase.database.Transaction.success(currentData)
+                }
+
+                override fun onComplete(error: com.google.firebase.database.DatabaseError?, committed: Boolean, snapshot: com.google.firebase.database.DataSnapshot?) {
+                    if (committed) {
+                        Toast.makeText(context, "Booking cancelled and slots restored", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, "Failed to update availability: ${error?.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            })
+        }.addOnFailureListener {
+            Toast.makeText(context, "Failed to cancel booking", Toast.LENGTH_SHORT).show()
         }
     }
 

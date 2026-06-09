@@ -8,31 +8,19 @@ import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var rvParkingSpots: RecyclerView
-    private lateinit var rvMyBookings: RecyclerView
     private lateinit var etSearch: EditText
     private lateinit var tvUserName: TextView
     private lateinit var parkingAdapter: ParkingAdapter
-    private lateinit var bookingAdapter: BookingAdapter
     private val parkingList = mutableListOf<ParkingSpot>()
     private val filteredParkingList = mutableListOf<ParkingSpot>()
-    private val bookingList = mutableListOf<Booking>()
-    private val filteredBookingList = mutableListOf<Booking>()
     private lateinit var database: DatabaseReference
     private lateinit var bookingsDatabase: DatabaseReference
-
-    private lateinit var tvFilterAll: TextView
-    private lateinit var tvFilterUpcoming: TextView
-    private lateinit var tvFilterActive: TextView
-    private lateinit var tvFilterFinished: TextView
-    private lateinit var tvFilterCancelled: TextView
-    private var currentFilter = "All"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +32,9 @@ class HomeActivity : AppCompatActivity() {
         rvParkingSpots.adapter = parkingAdapter
 
         tvUserName = findViewById(R.id.tvUserName)
+        tvUserName.setOnClickListener {
+            startActivity(Intent(this, ProfileActivity::class.java))
+        }
 
         etSearch = findViewById(R.id.etSearch)
         etSearch.addTextChangedListener(object : TextWatcher {
@@ -53,13 +44,6 @@ class HomeActivity : AppCompatActivity() {
             }
             override fun afterTextChanged(s: Editable?) {}
         })
-
-        rvMyBookings = findViewById(R.id.rvMyBookings)
-        rvMyBookings.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        bookingAdapter = BookingAdapter(filteredBookingList)
-        rvMyBookings.adapter = bookingAdapter
-
-        setupFilters()
 
         database = FirebaseDatabase.getInstance("https://parkeasy-ff621-default-rtdb.firebaseio.com/").getReference("ParkingSpots")
         bookingsDatabase = FirebaseDatabase.getInstance("https://parkeasy-ff621-default-rtdb.firebaseio.com/").getReference("Bookings")
@@ -85,29 +69,58 @@ class HomeActivity : AppCompatActivity() {
 
         fetchUserData()
         fetchParkingSpots()
-        fetchMyBookings()
-        
-        // Run this once to populate your database with the design's data
-        // addSampleData()
+        setupBottomNav()
+        setupSupportClicks()
+    }
+
+    private fun setupSupportClicks() {
+        findViewById<android.view.View>(R.id.layoutEmailUs).setOnClickListener {
+            val intent = Intent(Intent.ACTION_SENDTO).apply {
+                data = android.net.Uri.parse("mailto:")
+                putExtra(Intent.EXTRA_EMAIL, arrayOf("support@parkeasy.in"))
+                putExtra(Intent.EXTRA_SUBJECT, "Support Request - ParkEasy")
+            }
+            try {
+                startActivity(Intent.createChooser(intent, "Send Email..."))
+            } catch (e: Exception) {
+                Toast.makeText(this, "No email app found", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun setupBottomNav() {
+        val bottomNav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
+        bottomNav.selectedItemId = R.id.nav_home
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> true
+                R.id.nav_bookings -> {
+                    startActivity(Intent(this, MyBookingsActivity::class.java))
+                    true
+                }
+                R.id.nav_profile -> {
+                    startActivity(Intent(this, ProfileActivity::class.java))
+                    true
+                }
+                else -> false
+            }
+        }
     }
 
     private fun fetchUserData() {
         val user = FirebaseAuth.getInstance().currentUser
         val userId = user?.uid ?: return
         
-        // Initial display from Auth Profile
         user.displayName?.let { 
             tvUserName.text = "Hello $it 👋"
         }
 
-        // Real-time sync from Database
         FirebaseDatabase.getInstance("https://parkeasy-ff621-default-rtdb.firebaseio.com/")
             .getReference("Users")
             .child(userId)
             .addValueEventListener(object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
                     val name = snapshot.child("name").getValue(String::class.java)
-                    // Check for both 'name' and 'fullName' (common keys)
                     val fullName = snapshot.child("fullName").getValue(String::class.java)
                     val finalName = name ?: fullName
                     
@@ -128,6 +141,7 @@ class HomeActivity : AppCompatActivity() {
                     spot?.let { parkingList.add(it) }
                 }
                 filterParkingSpots(etSearch.text.toString())
+                recalculateAvailability()
             }
             override fun onCancelled(error: DatabaseError) {
                 Toast.makeText(this@HomeActivity, "Error: ${error.message}", Toast.LENGTH_SHORT).show()
@@ -135,74 +149,40 @@ class HomeActivity : AppCompatActivity() {
         })
     }
 
-    private fun fetchMyBookings() {
-        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        bookingsDatabase.orderByChild("userId").equalTo(userId)
-            .addValueEventListener(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    bookingList.clear()
-                    for (postSnapshot in snapshot.children) {
-                        val booking = postSnapshot.getValue(Booking::class.java)
-                        booking?.let { bookingList.add(it) }
+    private fun recalculateAvailability() {
+        bookingsDatabase.addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val spotActiveCounts = mutableMapOf<String, Int>()
+                val now = System.currentTimeMillis()
+
+                for (postSnapshot in snapshot.children) {
+                    val booking = postSnapshot.getValue(Booking::class.java) ?: continue
+                    if (booking.status == "CANCELLED") continue
+                    
+                    val interval = booking.getTimeInterval()
+                    if (interval != null && now >= interval.first && now <= interval.second) {
+                        val currentCount = spotActiveCounts.getOrDefault(booking.spotId, 0)
+                        spotActiveCounts[booking.spotId] = currentCount + booking.slots.size
                     }
-                    applyBookingFilter()
                 }
-                override fun onCancelled(error: DatabaseError) {}
-            })
-    }
 
-    private fun setupFilters() {
-        tvFilterAll = findViewById(R.id.tvFilterAll)
-        tvFilterUpcoming = findViewById(R.id.tvFilterUpcoming)
-        tvFilterActive = findViewById(R.id.tvFilterActive)
-        tvFilterFinished = findViewById(R.id.tvFilterFinished)
-        tvFilterCancelled = findViewById(R.id.tvFilterCancelled)
-
-        val filters = listOf(tvFilterAll, tvFilterUpcoming, tvFilterActive, tvFilterFinished, tvFilterCancelled)
-
-        tvFilterAll.setOnClickListener { updateFilter("All", filters) }
-        tvFilterUpcoming.setOnClickListener { updateFilter("UPCOMING", filters) }
-        tvFilterActive.setOnClickListener { updateFilter("ACTIVE", filters) }
-        tvFilterFinished.setOnClickListener { updateFilter("FINISHED", filters) }
-        tvFilterCancelled.setOnClickListener { updateFilter("CANCELLED", filters) }
-    }
-
-    private fun updateFilter(status: String, filterViews: List<TextView>) {
-        currentFilter = status
-        
-        val activeColor = android.graphics.Color.parseColor("#3B82F6") // accent_blue
-        val inactiveColor = android.graphics.Color.GRAY
-
-        for (view in filterViews) {
-            val viewStatus = when(view.id) {
-                R.id.tvFilterAll -> "All"
-                R.id.tvFilterUpcoming -> "UPCOMING"
-                R.id.tvFilterActive -> "ACTIVE"
-                R.id.tvFilterFinished -> "FINISHED"
-                R.id.tvFilterCancelled -> "CANCELLED"
-                else -> "All"
-            }
-            
-            val isSelected = viewStatus == currentFilter
-            view.setTextColor(if (isSelected) activeColor else inactiveColor)
-            view.setTypeface(null, if (isSelected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-        }
-        
-        applyBookingFilter()
-    }
-
-    private fun applyBookingFilter() {
-        filteredBookingList.clear()
-        if (currentFilter == "All") {
-            filteredBookingList.addAll(bookingList)
-        } else {
-            for (booking in bookingList) {
-                if (booking.status.uppercase() == currentFilter) {
-                    filteredBookingList.add(booking)
+                var changed = false
+                for (spot in parkingList) {
+                    val activeNow = spotActiveCounts.getOrDefault(spot.id, 0)
+                    val calculatedAvailable = (spot.totalSlots - activeNow).coerceAtLeast(0)
+                    
+                    if (spot.availableSlots != calculatedAvailable) {
+                        spot.availableSlots = calculatedAvailable
+                        database.child(spot.id).child("availableSlots").setValue(calculatedAvailable)
+                        changed = true
+                    }
+                }
+                if (changed) {
+                    filterParkingSpots(etSearch.text.toString())
                 }
             }
-        }
-        bookingAdapter.notifyDataSetChanged()
+            override fun onCancelled(error: DatabaseError) {}
+        })
     }
 
     private fun updateThemeIcon(btn: ImageButton) {
@@ -224,17 +204,5 @@ class HomeActivity : AppCompatActivity() {
             }
         }
         parkingAdapter.notifyDataSetChanged()
-    }
-
-    private fun addSampleData() {
-        val spots = listOf(
-            ParkingSpot("1", "Orion Mall", "Malleshwaram", "Dr Rajkumar Road", 37, 36, 45.0, "https://example.com/orion.jpg"),
-            ParkingSpot("2", "Mall of Asia", "Yelahanka", "Airport Rd, Multi-Storey", 100, 100, 90.0, "https://example.com/moa.jpg"),
-            ParkingSpot("3", "Sampige Parking Area", "Malleshwaram", "Sampige Road, Open Space", 30, 29, 35.0, "https://example.com/sampige.jpg")
-        )
-        
-        for (spot in spots) {
-            database.child(spot.id).setValue(spot)
-        }
     }
 }

@@ -2,4 +2,8 @@
     <string name="app_name">ParkEasy</string>
     <string name="login_logo_description">Login Logo</string>
     <string name="register_logo_description">Register Logo</string>
+    <string name="total_format">Total: ₹%1$s</string>
+    <string name="price_format">₹%1$s</string>
+    <string name="duration_format">%1$s hr(s)</string>
+    <string name="booking_id_format">ID: #%1$s</string>
 </resources>

@@ -22,6 +22,8 @@ class AdminActivity : AppCompatActivity() {
     private lateinit var rvMyPlaces: RecyclerView
     private lateinit var tvTotalEarnings: TextView
     private lateinit var tvAdminGreeting: TextView
+    private lateinit var pieChart: com.example.parkeasy.ui.SimplePieChart
+    private lateinit var layoutLegend: LinearLayout
     
     private lateinit var database: DatabaseReference
     private lateinit var bookingsDatabase: DatabaseReference
@@ -29,9 +31,10 @@ class AdminActivity : AppCompatActivity() {
     
     private val myPlacesList = mutableListOf<ParkingSpot>()
     private lateinit var adminAdapter: AdminParkingAdapter
+     private var editingSpotId: String? = null
     private val parkingTypes = arrayOf("Mall", "Apartment", "Open Parking")
     private val typeImages = mapOf(
-        "Mall" to "https://images.unsplash.com/photo-1542210890-76bac019808d?q=80&w=2070&auto=format&fit=crop",
+        "Mall" to "https://images.unsplash.com/photo-1590674899484-d5640e854abe?q=80&w=2070&auto=format&fit=crop",
         "Apartment" to "https://images.unsplash.com/photo-1545179605-1296651e9d43?q=80&w=2070&auto=format&fit=crop",
         "Open Parking" to "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2070&auto=format&fit=crop"
     )
@@ -54,6 +57,8 @@ class AdminActivity : AppCompatActivity() {
         rvMyPlaces = findViewById(R.id.rvAdminMyPlaces)
         tvTotalEarnings = findViewById(R.id.tvTotalEarnings)
         tvAdminGreeting = findViewById(R.id.tvAdminGreeting)
+        pieChart = findViewById(R.id.pieChart)
+        layoutLegend = findViewById(R.id.layoutLegend)
 
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, parkingTypes)
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
@@ -68,16 +73,28 @@ class AdminActivity : AppCompatActivity() {
         }
 
         val ivAdminLogo = findViewById<ImageView>(R.id.ivAdminLogo)
-        Glide.with(this)
-            .load("https://thumbs.dreamstime.com/b/parking-logo-white-background-parking-logo-230232402.jpg")
-            .circleCrop()
-            .into(ivAdminLogo)
+        ivAdminLogo.setImageResource(R.drawable.ic_launcher_foreground)
+        ivAdminLogo.setBackgroundResource(R.drawable.ic_launcher_background)
+        ivAdminLogo.clipToOutline = true
 
         fetchUserData()
 
         rvMyPlaces.layoutManager = LinearLayoutManager(this)
         adminAdapter = AdminParkingAdapter(myPlacesList)
         rvMyPlaces.adapter = adminAdapter
+
+        adminAdapter.setOnEditClickListener { spot ->
+            editingSpotId = spot.id
+            etName.setText(spot.name)
+            etArea.setText(spot.area)
+            etAddress.setText(spot.address)
+            etSlots.setText(spot.totalSlots.toString())
+            etRate.setText(spot.pricePerHour.toString())
+            btnAdd.text = "Update Location"
+            
+            // Scroll to top to see the form
+            findViewById<androidx.core.widget.NestedScrollView>(R.id.adminNestedScroll)?.smoothScrollTo(0, 0)
+        }
 
         findViewById<Button>(R.id.btnAdminHome).setOnClickListener {
             startActivity(Intent(this, HomeActivity::class.java))
@@ -131,33 +148,58 @@ class AdminActivity : AppCompatActivity() {
         }
 
         // 3. Create ID and Object
-        val id = database.push().key ?: ""
+        val id = editingSpotId ?: database.push().key ?: ""
+        val isEditing = editingSpotId != null
 
         val selectedType = spinnerParkingType.selectedItem.toString()
         val finalImageUrl = typeImages[selectedType] ?: "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2070&auto=format&fit=crop"
 
-        val spot = ParkingSpot(
-            id = id,
-            name = name,
-            area = area,
-            address = address,
-            totalSlots = slots,
-            availableSlots = slots,
-            pricePerHour = rate,
-            imageUrl = finalImageUrl,
-            ownerId = ownerId
-        )
+        if (isEditing) {
+            database.child(id).get().addOnSuccessListener { snapshot ->
+                val existingSpot = snapshot.getValue(ParkingSpot::class.java)
+                val diff = slots - (existingSpot?.totalSlots ?: slots)
+                val newAvailable = ((existingSpot?.availableSlots ?: slots) + diff).coerceAtLeast(0)
 
-        // 4. Save to Database with Detailed Failure Handling
-        database.child(id).setValue(spot)
+                val spot = ParkingSpot(
+                    id = id,
+                    name = name,
+                    area = area,
+                    address = address,
+                    totalSlots = slots,
+                    availableSlots = newAvailable,
+                    pricePerHour = rate,
+                    imageUrl = finalImageUrl,
+                    ownerId = ownerId
+                )
+                saveSpotToDb(spot, true)
+            }
+        } else {
+            val spot = ParkingSpot(
+                id = id,
+                name = name,
+                area = area,
+                address = address,
+                totalSlots = slots,
+                availableSlots = slots,
+                pricePerHour = rate,
+                imageUrl = finalImageUrl,
+                ownerId = ownerId
+            )
+            saveSpotToDb(spot, false)
+        }
+    }
+
+    private fun saveSpotToDb(spot: ParkingSpot, wasEditing: Boolean) {
+        database.child(spot.id).setValue(spot)
             .addOnSuccessListener {
-                Toast.makeText(this, "$name added successfully!", Toast.LENGTH_LONG).show()
+                val action = if (wasEditing) "updated" else "added"
+                Toast.makeText(this, "${spot.name} $action successfully!", Toast.LENGTH_LONG).show()
                 clearFields()
-                // We don't need to call fetchMyPlaces() manually if addValueEventListener is working
+                editingSpotId = null
+                btnAdd.text = "Add Parking Location"
             }
             .addOnFailureListener { e ->
-                // This will tell you if it's a "Permission Denied" or "Network Error"
-                Toast.makeText(this, "Upload Failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Operation Failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                 android.util.Log.e("AdminActivity", "Database Error", e)
             }
     }
@@ -196,17 +238,84 @@ class AdminActivity : AppCompatActivity() {
         bookingsDatabase.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 var total = 0.0
+                val spotEarnings = mutableMapOf<String, Double>()
+                
                 for (postSnapshot in snapshot.children) {
                     val booking = postSnapshot.getValue(Booking::class.java)
-                    // Include both ACTIVE and FINISHED bookings in earnings
-                    if (booking?.ownerId == userId && (booking.status == "FINISHED" || booking.status == "ACTIVE")) {
-                        val amount = booking.total.replace("₹", "").trim().toDoubleOrNull() ?: 0.0
-                        total += amount
+                    if (booking != null && booking.ownerId == userId) {
+                        val calcStatus = booking.getCalculatedStatus()
+                        if (calcStatus == "FINISHED" || calcStatus == "ACTIVE") {
+                            val amount = booking.total.replace("₹", "").trim().toDoubleOrNull() ?: 0.0
+                            total += amount
+                            spotEarnings[booking.spotName] = (spotEarnings[booking.spotName] ?: 0.0) + amount
+                        }
                     }
                 }
                 tvTotalEarnings.text = "₹${total.toInt()}"
+                updatePieChart(spotEarnings)
             }
             override fun onCancelled(error: DatabaseError) {}
         })
     }
+
+    private fun updatePieChart(spotEarnings: Map<String, Double>) {
+        if (spotEarnings.isEmpty()) {
+            pieChart.visibility = android.view.View.GONE
+            layoutLegend.removeAllViews()
+            val emptyTv = TextView(this).apply {
+                text = "No earnings data available"
+                setTextColor(android.graphics.Color.GRAY)
+            }
+            layoutLegend.addView(emptyTv)
+            return
+        }
+
+        pieChart.visibility = android.view.View.VISIBLE
+        val colors = listOf(
+            android.graphics.Color.parseColor("#3B82F6"), // Blue
+            android.graphics.Color.parseColor("#10B981"), // Green
+            android.graphics.Color.parseColor("#F59E0B"), // Amber
+            android.graphics.Color.parseColor("#EF4444"), // Red
+            android.graphics.Color.parseColor("#8B5CF6")  // Purple
+        )
+
+        val chartData = mutableListOf<Pair<Float, Int>>()
+        layoutLegend.removeAllViews()
+
+        spotEarnings.entries.toList().sortedByDescending { it.value }.take(5).forEachIndexed { index, entry ->
+            val color = colors[index % colors.size]
+            chartData.add(entry.value.toFloat() to color)
+
+            // Add legend item
+            val legendItem = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, 4, 0, 4)
+            }
+
+            val dot = android.view.View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(12, 12).apply {
+                    marginEnd = 8
+                }
+                val drawable = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(color)
+                }
+                background = drawable
+            }
+
+            val label = TextView(this).apply {
+                text = "${entry.key}: ₹${entry.value.toInt()}"
+                textSize = 12f
+                setTextColor(android.graphics.Color.GRAY)
+            }
+
+            legendItem.addView(dot)
+            legendItem.addView(label)
+            layoutLegend.addView(legendItem)
+        }
+
+        pieChart.setData(chartData)
+    }
+
 }

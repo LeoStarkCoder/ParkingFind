@@ -17,6 +17,13 @@ class AdminParkingAdapter(private val parkingList: List<ParkingSpot>) :
         val tvLocationArea: TextView = view.findViewById(R.id.tvLocationArea)
         val tvSlots: TextView = view.findViewById(R.id.tvSlots)
         val tvPrice: TextView = view.findViewById(R.id.tvPrice)
+        val btnEditSpot: ImageView = view.findViewById(R.id.btnEditSpot)
+    }
+
+    private var onEditClickListener: ((ParkingSpot) -> Unit)? = null
+
+    fun setOnEditClickListener(listener: (ParkingSpot) -> Unit) {
+        onEditClickListener = listener
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -29,8 +36,12 @@ class AdminParkingAdapter(private val parkingList: List<ParkingSpot>) :
         val spot = parkingList[position]
         holder.tvSpotName.text = spot.name
         holder.tvLocationArea.text = spot.area
-        holder.tvSlots.text = "${spot.totalSlots} Total Slots"
-        holder.tvPrice.text = "₹${spot.pricePerHour}/hr"
+        holder.tvSlots.text = "${spot.totalSlots} Slots"
+        holder.tvPrice.text = "₹${spot.pricePerHour.toInt()}/hr"
+
+        holder.btnEditSpot.setOnClickListener {
+            onEditClickListener?.invoke(spot)
+        }
 
         Glide.with(holder.itemView.context)
             .load(spot.imageUrl)

@@ -4,7 +4,7 @@
     <color name="accent_success">#1B8E5F</color>
     <color name="accent_danger">#FF4444</color>
 
-    <color name="bg_main">#FFFFFF</color>
+    <color name="bg_main">#F8F9FE</color>
     <color name="bg_card">#FFFFFF</color>
     <color name="bg_input">#F5F5F5</color>
     <color name="bg_header">#FFFFFF</color>
@@ -12,12 +12,29 @@
     <color name="search_bg">#F5F5F5</color>
     <color name="bg_support_card">#F8F9FA</color>
 
-    <color name="text_primary">#1A1F71</color>
-    <color name="text_secondary">#666666</color>
-    <color name="text_muted">#999999</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#64748B</color>
+    <color name="text_muted">#94A3B8</color>
     <color name="text_white">#FFFFFF</color>
 
-    <color name="divider">#EEEEEE</color>
+    <color name="divider">#F1F5F9</color>
+
+    <!-- UI Component Colors -->
+    <color name="bg_user_badge">#EEF2FF</color>
+    <color name="text_user_badge">#6366F1</color>
+
+    <color name="bg_upcoming_light">#FFF7ED</color>
+    <color name="text_upcoming">#F97316</color>
+
+    <color name="bg_active_light">#EFF6FF</color>
+    <color name="text_active">#3B82F6</color>
+
+    <color name="bg_completed_light">#F0FDF4</color>
+    <color name="text_completed">#22C55E</color>
+
+    <color name="bg_cancelled_light">#FEF2F2</color>
+    <color name="text_cancelled">#EF4444</color>
+
 
     <!-- Constant colors -->
     <color name="white">#FFFFFF</color>
